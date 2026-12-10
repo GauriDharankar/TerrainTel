@@ -1,235 +1,92 @@
 # TerrainTel
 
-## Offline-First Geospatial Intelligence Platform
+TerrainTel is an academic geospatial review prototype. Select or search for a location, retrieve a small satellite/aerial image, measure basic RGB and edge signals, and generate a structured review report.
 
-TerrainTel is an Offline-First Geospatial Intelligence Platform designed to acquire satellite imagery, perform automated terrain analysis, and generate intelligence summaries for strategic monitoring applications.
+The intelligence engine is rule-based. Its review priority and visual cues are for demonstration and analyst review only; they are not validated risk assessments, object detection, or operational recommendations.
 
-This project was developed as part of the Def-Space Summer Internship and serves as a proof-of-concept for future defence, disaster management, and geospatial intelligence systems.
+## Run locally
 
----
+Requirements: Python 3.10+ and Node.js 22.12+.
 
-## Project Overview
+### 1. Start the API
 
-TerrainTel enables users to:
-
-- Select any location on an interactive map
-- Retrieve Sentinel-2 satellite imagery
-- Perform automated image analysis
-- Generate intelligence reports
-- Assess potential areas of interest through terrain features
-
-The platform demonstrates an end-to-end geospatial intelligence workflow from location selection to intelligence generation.
-
----
-
-## Key Features
-
-### Location Selection
-- Interactive map interface
-- Coordinate capture
-- Reverse geocoding to obtain human-readable addresses
-
-### Satellite Imagery Acquisition
-- Integration with Sentinel-2 satellite imagery
-- Automated image retrieval
-- Latest available satellite image processing
-
-### Image Analysis
-- Brightness analysis
-- Edge density calculation
-- Terrain feature extraction
-- Basic infrastructure pattern detection
-
-### Intelligence Generation
-- Risk assessment
-- Confidence scoring
-- Observation generation
-- Recommendation generation
-
-### Modular Architecture
-- React Frontend
-- FastAPI Backend
-- Satellite Service Layer
-- Intelligence Engine
-- Image Processing Module
-
----
-
-## System Architecture
-
-```text
-User
-  │
-  ▼
-React Frontend
-  │
-  ▼
-FastAPI Backend
-  │
-  ▼
-Satellite Service
-  │
-  ▼
-Sentinel-2 Imagery
-  │
-  ▼
-Image Analysis Engine
-  │
-  ▼
-Intelligence Generator
-  │
-  ▼
-Terrain Intelligence Report
+```powershell
+cd backend
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
 ```
 
----
+### 2. Start the frontend in another terminal
 
-## Technology Stack
-
-### Frontend
-- React
-- Vite
-- CSS
-
-### Backend
-- FastAPI
-- Python
-
-### Geospatial Services
-- Sentinel Hub API
-- OpenStreetMap Reverse Geocoding
-
-### Image Processing
-- OpenCV
-- NumPy
-
-### Development Tools
-- VS Code
-- Git
-- GitHub
-
----
-
-## Project Structure
-
-```text
-TerrainTel/
-│
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── models/
-│   │   └── services/
-│   │
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-│
-├── data/
-│   ├── images/
-│   ├── raw/
-│   └── processed/
-│
-├── README.md
-└── LICENSE
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
----
+Open the local URL printed by Vite. Search for a place, enter coordinates, or click the map. Set the area radius and choose **Analyze area** to retrieve imagery and generate a report. The API docs are at `http://127.0.0.1:8000/docs`.
 
-## Sample Workflow
+## Imagery and configuration
 
-1. User selects a location on the map.
-2. Coordinates are sent to the backend.
-3. Sentinel-2 imagery is retrieved.
-4. Image processing extracts terrain metrics.
-5. Intelligence engine evaluates observations.
-6. A terrain intelligence report is generated.
+When Sentinel Hub credentials are configured, the satellite service requests Sentinel-2 L2A imagery over a configurable recent time window with a maximum cloud filter. Without credentials, the service uses Esri World Imagery and labels it as a fallback; the fallback is not Sentinel-2 and its capture date is not exposed by the provider endpoint.
 
----
+Set these optional environment variables before starting the API:
 
-## Example Intelligence Report
+```powershell
+$env:SENTINEL_HUB_CLIENT_ID="your-client-id"
+$env:SENTINEL_HUB_CLIENT_SECRET="your-client-secret"
+$env:SENTINEL_DAYS_BACK="90"
+$env:SENTINEL_MAX_CLOUD_PERCENT="70"
+```
 
-**Location:** Nashik, Maharashtra, India
+Reverse geocoding and address search use OpenStreetMap Nominatim. The service throttles outbound Nominatim requests. Map tiles, new imagery, place search, and fresh analysis need an internet connection.
 
-**Satellite Source:** Sentinel-2
+## What the analysis does
 
-**Cloud Coverage:** 12%
+- Mean brightness and image contrast
+- OpenCV Canny edge density and directional edge alignment (NumPy fallback)
+- Green and blue color shares, explicitly labeled as uncalibrated RGB proxies
+- Basic surface-pattern cues and a rule-based review priority
+- Image-signal quality estimate (not confidence in conclusions)
+- Observations, recommendation, method note, and limitations in a JSON report
 
-**Risk Level:** Medium
+The last report and its preview are saved in browser storage. The production frontend also caches its app shell for offline access. Map tiles and new data are not available offline. The backend does not store imagery or reports.
 
-**Confidence:** 75%
+## API
 
-**Observation:** Large bright surface detected.
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | Service status |
+| `GET /api/geocode?lat=…&lon=…` | Reverse geocode coordinates |
+| `GET /api/geocode/search?q=…` | Search for place names |
+| `GET /api/analyze?lat=…&lon=…&radius_m=…` | Retrieve imagery, calculate metrics, and generate the report |
 
-**Recommendation:** Review area manually.
+## Project layout
 
----
+```text
+backend/
+  app/api/routes.py                 HTTP endpoints
+  app/core/config.py                Environment-backed settings
+  app/models/schemas.py             API and report data models
+  app/services/satellite.py         Sentinel Hub and Esri image retrieval
+  app/services/geocoding.py         Nominatim search and reverse geocoding
+  app/services/image_analysis.py    Pixel metrics and pattern cues
+  app/services/intelligence.py      Rule-based report generation
+frontend/
+  src/components/                   Map, location, imagery, and report UI
+  src/hooks/useTerrainAnalysis.js   Analysis state and offline report cache
+  src/services/api.js              API calls and report export
+  public/sw.js                     Offline app shell cache
+data/
+  images/ raw/ processed/           Reserved for future local datasets
+```
 
-## Screenshots
+## Current limits and next steps
 
-### Location Selection
+This proof of concept has no SAR support, object-detection model, elevation-derived terrain analysis, multi-date comparison, or offline map tiles. Green/blue shares are color ratios, not spectral indices. Future work can add validated terrain layers, SAR, multi-sensor time series, and explainable models.
 
-Insert screenshot here.
+## Author and copyright
 
----
-
-### Satellite Imagery Retrieval
-
-Insert screenshot here.
-
----
-
-### Generated Intelligence Report
-
-Insert screenshot here.
-
----
-
-## Current Limitations
-
-- Rule-based intelligence engine
-- Limited terrain analysis metrics
-- No SAR imagery integration
-- No object detection models
-- Requires internet connectivity for imagery acquisition
-
----
-
-## Future Scope
-
-- Offline map support
-- SAR (Synthetic Aperture Radar) integration
-- Multi-sensor data fusion
-- Object detection using AI models
-- Explainable geospatial reasoning
-- Border monitoring applications
-- Disaster response intelligence
-- Defence-grade situational awareness platform
-
----
-
-## Expected Impact
-
-TerrainTel demonstrates how satellite imagery can be automatically processed and transformed into actionable intelligence. The platform provides a foundation for future geospatial intelligence systems that can support defence, disaster management, infrastructure monitoring, and strategic decision-making.
-
----
-
-## Author
-
-**Gauri Dharankar**
-
-Final Year Information Technology Engineering Student
-
-Def-Space Summer Internship Project
-
----
-## Copyright
-
-© 2026 Gauri Dharankar. All rights reserved.
-
-This repository is provided for academic and demonstration purposes.
-
+Gauri Dharankar · Def-Space Summer Internship project · © 2026. See [LICENSE](LICENSE).

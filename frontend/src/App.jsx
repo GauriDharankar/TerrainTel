@@ -1,122 +1,58 @@
-import { useState } from 'react'
-import { MapContainer, TileLayer, useMapEvents, Marker } from 'react-leaflet'
-//import axios from "axios"
+import { useEffect, useState } from 'react'
+import ImageryPanel from './components/ImageryPanel.jsx'
+import LocationPanel from './components/LocationPanel.jsx'
+import MapCanvas from './components/MapCanvas.jsx'
+import TerrainReport from './components/TerrainReport.jsx'
+import { useTerrainAnalysis } from './hooks/useTerrainAnalysis.js'
+import './styles.css'
+import './components.css'
 
-function LocationMarker({ position, setPosition, analyzeLocation })
-{
-  useMapEvents ({
-    click(e){
-      setPosition(e.latlng)
+export default function App() {
+  const { position, setPosition, report, loading, error, analyze } = useTerrainAnalysis()
+  const [radiusMeters, setRadiusMeters] = useState(report?.radius_m || 900)
+  const [layer, setLayer] = useState('imagery')
+  const [label, setLabel] = useState(report?.location || 'Nashik, Maharashtra')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [locationError, setLocationError] = useState('')
 
-      analyzeLocation(
-        e.latlng.lat,
-        e.latlng.lng
-      )
-    },
-  })
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
+  }, [])
 
-  return position ? <Marker position = {position} /> : null
-}
+  useEffect(() => { if (report) setLabel(report.location) }, [report])
 
-function App()
-{
-  const [position, setPosition] = useState(null)
-  const [report, setReport] = useState(null)
-  const [analysis, setAnalysis] = useState(null)
+  const reportMatchesSelection = report && report.latitude === position[0] && report.longitude === position[1] && report.radius_m === radiusMeters
 
-  async function analyzeLocation(lat, lon)
-  {
-    try
-    {
-      const response = await fetch (
-        "http://127.0.0.1:8000/analyze",
-        {
-          method: "POST",
-          headers: 
-          {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            lat: lat,
-            lon: lon
-          })
-        }
-      )
-
-      const data = await response.json()
-      console.log(data)
-      setReport(data)
-    }
-    catch(error)
-    {
-      console.error(error)
-    }
+  const selectPoint = (point, placeLabel = '') => {
+    setLocationError('')
+    setPosition(point)
+    setLabel(placeLabel || 'Selected map location')
+    analyze(point, radiusMeters)
   }
-  return (
-    <div style = {{ padding: '20px' }}>
-      <h1>TerrainTel</h1>
-      <p>Offline-First Geospatial Intelligence Platform</p>
 
-      <MapContainer
-        center = {[20.5937, 78.96929]}
-        zoom = {5}
-        style = {{ height: '500px', width: '100%' }}
-        >
-          <TileLayer
-            attribution = "&copy; OpenStreetMap contributors"
-            url = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+  const locateMe = () => {
+    setLocationError('')
+    if (!navigator.geolocation) { setLocationError('This browser does not support location access.'); return }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => selectPoint([coords.latitude, coords.longitude], 'Current location'),
+      () => setLocationError('Location access is unavailable. Search for a place or select a point on the map.'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
 
-            <LocationMarker 
-              position = {position} 
-              setPosition = {setPosition} 
-              analyzeLocation = {analyzeLocation}
-              />
-        </MapContainer>
-
-        {position && (
-          <div style = {{ marginTop: '20px' }}>
-            <h3>Selected Location</h3>
-            <p>Latitude: {position.lat.toFixed(6)}</p>
-            <p>Longitude: {position.lng.toFixed(6)}</p>
-          </div>)}
-
-          <div
-            style = {{
-              border: "1px solid gray",
-              padding: "10px",
-              marginBottom: "20px"
-            }}
-          >
-              <h3>Satellite Preview</h3>
-              <img
-                src = {`http://127.0.0.1:8000/images/latest.png`}
-                alt = "Satellite Preview"
-                style = {{
-                  width: "100%"
-                }}
-              />
-            </div>
-
-          {report && (
-            <div>
-              <h3> TerrainTel Analysis</h3>
-              <p>Location: {report.location_name}</p>
-              <h4>Satellite Metadata</h4>
-              <p>Source: {report.satellite_source}</p>
-              <p>Date: {report.date}</p>
-              <p>Cloud Coverage: {report.cloud_coverage}</p>
-              <h4>Image Metrics</h4>
-              <p>Brightness: {report.brightness}</p>
-              <p>Edge Density: {report.edge_density}</p>
-              <p>Risk: {report.risk_level}</p>
-              <p>Confidence: {report.confidence}</p>
-              <p>Observation: {report.observation}</p>
-              <p>Recommendation: {report.recommendation}</p>
-            </div>
-          )}
-    </div>
-  )
+  return <main className="app-shell">
+    <aside className="sidebar">
+      <div className="brand-row"><div className="brand-mark"><span>t</span><i /></div><div><div className="brand-name">TerrainTel</div><div className="brand-kicker">GEOSPATIAL INTELLIGENCE</div></div></div>
+      <div className="workspace-label"><span className="eyebrow">WORKSPACE</span><div className="workspace-select"><span className="workspace-icon">◈</span><span>Terrain monitoring</span></div></div>
+      <LocationPanel position={position} label={label} radiusMeters={radiusMeters} onRadiusChange={setRadiusMeters} onUseMyLocation={locateMe} onAnalyze={() => analyze(position, radiusMeters)} loading={loading} online={online} />
+      <ImageryPanel report={reportMatchesSelection ? report : null} />
+      <TerrainReport report={reportMatchesSelection ? report : null} loading={loading} error={error || locationError} />
+      <div className="sidebar-footer"><div className="demo-notice"><span>ⓘ</span><p>Rule-based RGB screening only. This prototype does not provide validated risk or object assessments.</p></div><div className="profile-row"><div className="avatar">GD</div><div><strong>Gauri Dharankar</strong><small>Analyst workspace</small></div></div></div>
+    </aside>
+    <MapCanvas position={position} radiusMeters={radiusMeters} layer={layer} onLayerChange={setLayer} onPick={(point) => selectPoint(point)} onResolve={selectPoint} onLocate={locateMe} onRefresh={() => analyze(position, radiusMeters)} online={online} />
+  </main>
 }
-
-export default App

@@ -1,0 +1,10 @@
+{
+  "name": "TerrainTel Geospatial Review",
+  "short_name": "TerrainTel",
+  "description": "Offline review of cached TerrainTel imagery reports",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f2",
+  "theme_color": "#f4f5f2",
+  "icons": [{ "src": "/icons/terraintel.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
