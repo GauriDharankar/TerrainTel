@@ -1,16 +1,28 @@
-# React + Vite
+# TerrainTel
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An academic geospatial intelligence prototype built with React, Vite, FastAPI, OpenStreetMap, OpenCV, and NumPy.
 
-Currently, two official plugins are available:
+TerrainTel lets a user search for or select a map location, retrieve imagery, calculate basic image metrics, and view or export a screening report.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Interactive OpenStreetMap selection
+- Place search and reverse geocoding with Nominatim
+- Esri World Imagery fallback
+- Image brightness, edge density, and RGB color-share measurements
+- Rule-based review priority and observations
+- JSON report export
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the ESLint configuration
+Requirements: Node.js and Python 3.12 or newer.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Backend
+
+From the project root, open a terminal and run:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
