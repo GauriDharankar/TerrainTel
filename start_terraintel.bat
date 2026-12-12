@@ -44,7 +44,7 @@ if not exist "%FRONTEND%\node_modules\vite\bin\vite.js" (
 echo Starting the TerrainTel API and frontend...
 start "TerrainTel API" /D "%BACKEND%" "%PYTHON%" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 start "TerrainTel Frontend" /D "%FRONTEND%" "%COMSPEC%" /K npm run dev -- --host 127.0.0.1
-timeout /t 4 /nobreak >nul
+ping -n 5 127.0.0.1 >nul 2>&1
 start "" "http://127.0.0.1:5173/"
 exit /b 0
 
