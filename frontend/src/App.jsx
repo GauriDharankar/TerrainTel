@@ -10,9 +10,10 @@ import {
 import 'leaflet/dist/leaflet.css'
 import './App.css'
 
-const API = 'http://127.0.0.1:8001/api'
+const API = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001/api').replace(/\/$/, '')
 
 function MapPicker({ onPick }) {
+
   useMapEvents({
     click(event) {
       onPick([event.latlng.lat, event.latlng.lng])
