@@ -28,7 +28,7 @@ export default function MapCanvas({ position, radiusMeters, layer, onLayerChange
   const pointLabel = `${Math.abs(position[0]).toFixed(4)}° ${position[0] < 0 ? 'S' : 'N'}, ${Math.abs(position[1]).toFixed(4)}° ${position[1] < 0 ? 'W' : 'E'}`
 
   return <section className="map-panel">
-    <MapContainer center={position} zoom={12} zoomControl={false} className="map">
+    <MapContainer center={position} zoom={12} zoomControl={true} className="map">
       <TileLayer key={layer} attribution={layer === 'imagery' ? 'Tiles © Esri' : '© OpenStreetMap contributors'} url={tileUrl} maxZoom={19} />
       <MapClick onPick={onPick} />
       <Recenter position={position} />

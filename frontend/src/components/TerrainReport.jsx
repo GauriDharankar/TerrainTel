@@ -1,25 +1,57 @@
 import { downloadReport } from '../services/api.js'
 
-function Metric({ label, value, suffix = '%' }) {
-  return <div className="metric"><span>{label}</span><strong>{value}<small>{suffix}</small></strong></div>
+function Metric({ label, value }) {
+  return <div className="report-metric"><span>{label}</span><strong>{value}<small>%</small></strong></div>
 }
 
 export default function TerrainReport({ report, loading, error }) {
   return <section className="report-section">
-    <div className="section-heading"><span className="eyebrow">INTELLIGENCE SUMMARY</span>{report && <span className={`priority-pill ${report.review_priority.toLowerCase()}`}>{report.review_priority} review</span>}</div>
-    {loading ? <div className="loading-card"><span className="spinner" /><div><strong>Analyzing selected area</strong><small>Retrieving imagery and measuring visual signals…</small></div></div> : report ? <>
-      <div className="report-meta"><span>{report.report_id} · {report.radius_m} m AOI</span><span>{new Date(report.generated_at).toLocaleString()}</span></div>
-      <div className="metric-grid"><Metric label="Mean brightness" value={report.metrics.mean_brightness} /><Metric label="Edge density" value={report.metrics.edge_density} /><Metric label="Green color proxy" value={report.metrics.green_pixel_share} /><Metric label="Blue color proxy" value={report.metrics.blue_pixel_share} /><Metric label="Image contrast" value={report.metrics.contrast} /><Metric label="Directional edges" value={report.metrics.directional_edge_share} /></div>
-      <div className="quality-row"><span>Measurement quality estimate</span><strong>{report.measurement_quality}<small>/100</small></strong></div>
-      <div className="quality-track"><i style={{ width: `${report.measurement_quality}%` }} /></div>
-      <small className="quality-caption">Describes image signal quality, not confidence in conclusions.</small>
-      <div className="feature-block"><span className="eyebrow">VISUAL FEATURES</span><div className="feature-tags">{report.surface_features.length ? report.surface_features.map((feature) => <span key={feature}>{feature}</span>) : <span className="muted-tag">No prominent cues at this scale</span>}</div></div>
-      <div className="insight-card"><span className="insight-icon">✳</span><div><strong>Observations</strong>{report.observations.map((item, index) => <p key={index}>{item}</p>)}</div></div>
-      <div className="recommendation"><span>↗</span><p>{report.recommendation}</p></div>
-      <div className="method-note"><strong>Method</strong><p>{report.method_note}</p></div>
-      <details className="limitations"><summary>Analysis limitations</summary><ul>{report.limitations.map((item) => <li key={item}>{item}</li>)}</ul></details>
-      <button className="export-button" onClick={() => downloadReport(report)}><span>↓</span> Download report JSON</button>
-    </> : <div className="waiting-card"><span className="waiting-icon">⌖</span><div><strong>Ready to review</strong><p>Choose a location on the map or search for a place, then analyze the selected area.</p></div></div>}
+    <div className="section-heading-line"><div><span className="eyebrow">REPORT GENERATION</span><h2>TerrainTel Analysis</h2></div>{report && <button className="export-button" onClick={() => downloadReport(report)}><span>↓</span> Export JSON</button>}</div>
+    {loading ? <div className="analysis-state"><span className="spinner" /><div><strong>Building terrain report</strong><small>Retrieving imagery, calculating metrics, and preparing observations…</small></div></div> : report ? <article className="analysis-report">
+      <div className="report-heading"><div><span className="report-id">{report.report_id}</span><p className="report-location"><strong>Location:</strong> {report.location}</p></div><time dateTime={report.generated_at}>{new Date(report.generated_at).toLocaleString()}</time></div>
+
+      <section className="report-block">
+        <h3>Satellite Metadata</h3>
+        <dl className="metadata-list">
+          <div><dt>Source</dt><dd>{report.imagery.source}</dd></div>
+          <div><dt>Capture window</dt><dd>{report.imagery.captured_window}</dd></div>
+          <div><dt>Cloud filter</dt><dd>{report.imagery.cloud_filter_max_percent == null ? 'Not provided by source' : `Maximum ${report.imagery.cloud_filter_max_percent}%`}</dd></div>
+          <div><dt>Area radius</dt><dd>{report.radius_m >= 1000 ? `${(report.radius_m / 1000).toFixed(1)} km` : `${report.radius_m} m`}</dd></div>
+        </dl>
+        {report.imagery.fallback_note && <p className="report-note">{report.imagery.fallback_note}</p>}
+      </section>
+
+      <section className="report-block">
+        <h3>Image Metrics</h3>
+        <div className="report-metrics">
+          <Metric label="Brightness" value={report.metrics.mean_brightness} />
+          <Metric label="Edge Density" value={report.metrics.edge_density} />
+          <Metric label="Green Color Proxy" value={report.metrics.green_pixel_share} />
+          <Metric label="Blue Color Proxy" value={report.metrics.blue_pixel_share} />
+          <Metric label="Contrast" value={report.metrics.contrast} />
+          <Metric label="Directional Edges" value={report.metrics.directional_edge_share} />
+          <Metric label="Valid Pixels" value={report.metrics.valid_pixel_share} />
+        </div>
+      </section>
+
+      <div className="review-summary">
+        <div><span>Review Priority</span><strong className={`priority-text ${report.review_priority.toLowerCase()}`}>{report.review_priority}</strong></div>
+        <div><span>Measurement Quality</span><strong>{report.measurement_quality}%</strong><small>Image signal quality; not confidence in the conclusions.</small></div>
+      </div>
+
+      <section className="report-block narrative-block">
+        <h3>Observations</h3>
+        <ul>{report.observations.map((observation, index) => <li key={index}>{observation}</li>)}</ul>
+        <h3>Recommendation</h3>
+        <p>{report.recommendation}</p>
+      </section>
+
+      <details className="report-limitations"><summary>Method and limitations</summary>
+        <p>{report.method_note}</p>
+        <ul>{report.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul>
+      </details>
+      <p className="report-disclaimer">Prototype screening only. Not a validated risk assessment, object detector, or operational recommendation.</p>
+    </article> : <div className="analysis-state empty-report"><span className="empty-state-icon">⌖</span><div><strong>Select a location to generate a report</strong><small>Click the map or search for a place. The report will include source metadata, image metrics, observations, and limitations.</small></div></div>}
     {error && <div className="error-card"><strong>Couldn’t complete analysis</strong><span>{error}</span></div>}
   </section>
 }
