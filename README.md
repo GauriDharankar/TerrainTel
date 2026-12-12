@@ -8,6 +8,10 @@ The intelligence engine is rule-based. Its review priority and visual cues are f
 
 Requirements: Python 3.10+ and Node.js 22.12+.
 
+### Windows quick start
+
+Double-click [`start_terraintel.bat`](start_terraintel.bat). On the first run it creates the backend virtual environment and installs missing backend/frontend packages, starts both services, and opens the app at `http://127.0.0.1:5173/`. Keep the two service windows open while using TerrainTel; press `Ctrl+C` in each one to stop the services.
+
 ### 1. Start the API
 
 ```powershell
